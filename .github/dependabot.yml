@@ -1,0 +1,37 @@
+# cooldown: supply chain incidents usually surface within days of a release, so version updates wait as long as --exclude-newer in requirements/*.in.
+# cooldown and exclude-paths apply only to version updates; security update PRs arrive at once and can touch excluded files.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "build"
+  - package-ecosystem: pip
+    directory: "/.github/requirements"  # release and lint tools pinned by hash; update PRs change the hashes too
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    # Hand-managed locks are excluded: schema.txt is a --universal lock across Python versions that Dependabot would break, and pq-verify.txt is one wheel hash changed together with PQV_TESTED (see each .in header).
+    exclude-paths:
+      - "schema.in"
+      - "schema.txt"
+      - "pq-verify.in"
+      - "pq-verify.txt"
+    commit-message:
+      prefix: "build"

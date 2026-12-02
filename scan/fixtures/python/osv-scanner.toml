@@ -1,0 +1,6 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# Scanner test fixture: old versions on purpose so the scanners have something to find. Never installed, built or shipped.
+[[PackageOverrides]]
+ecosystem = "PyPI"
+ignore = true
+reason = "scanner test fixture, intentionally outdated, never installed"

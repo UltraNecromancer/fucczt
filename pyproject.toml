@@ -1,0 +1,127 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# The tool (prove.sh, prove.py, pqlite/, scan/) stays at the repo root; the wheel force-includes it under pqproof/_tool/,
+# so `bash prove.sh` and `pqproof` run the same files.
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pqproof"
+dynamic = ["version"]
+description = "Finds the classical public-key crypto left in your code and lists it as a CBOM, offline, without running the code; then checks that the post-quantum migration is finished, with evidence anyone can recompute."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "g1mn" }]
+keywords = ["post-quantum", "pqc", "ml-kem", "ml-dsa", "cbom", "tls", "migration", "evidence", "sarif"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Unix Shell",
+  "Topic :: Security :: Cryptography",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://g1mn.github.io/pqproof/"
+Source = "https://github.com/g1mn/pqproof"
+Issues = "https://github.com/g1mn/pqproof/issues"
+Changelog = "https://github.com/g1mn/pqproof/blob/main/CHANGELOG.md"
+
+[project.scripts]
+pqproof = "pqproof.cli:main"
+
+[tool.hatch.version]
+path = "src/pqproof/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pqproof"]
+
+# Build from a clean checkout, as CI release.yml does: force-include copies whole folders, so __pycache__ or scan output left in them would ship.
+[tool.hatch.build.targets.wheel.force-include]
+"prove.sh" = "pqproof/_tool/prove.sh"
+"prove.py" = "pqproof/_tool/prove.py"
+"build-probe.sh" = "pqproof/_tool/build-probe.sh"
+"pqlite" = "pqproof/_tool/pqlite"
+"scan" = "pqproof/_tool/scan"
+"schemas" = "pqproof/_tool/schemas"
+"examples" = "pqproof/_tool/examples"
+"tests" = "pqproof/_tool/tests"
+"probe" = "pqproof/_tool/probe"
+"LICENSE" = "pqproof/_tool/LICENSE"
+"CHANGELOG.md" = "pqproof/_tool/CHANGELOG.md"
+"guide" = "pqproof/_tool/guide"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/prove.sh",
+  "/prove.py",
+  "/build-probe.sh",
+  "/pqlite",
+  "/scan",
+  "/schemas",
+  "/examples",
+  "/tests",
+  "/probe",
+  "/src",
+  "/action.yml",
+  "/README.md",
+  "/README.ko.md",
+  "/DESIGN.md",
+  "/HISTORY.md",
+  "/CONTRIBUTING.md",
+  "/CONTRIBUTING.ko.md",
+  "/ROADMAP.md",
+  "/mappings",
+  "/guide",
+  "/CHANGELOG.md",
+  "/SECURITY.md",
+  "/LICENSE",
+  "/pyproject.toml",
+]
+exclude = ["**/__pycache__", "/bin", "/proof-out-*", "/scan/evidence", "/scan/fixtures/gen"]
+
+# Fixtures (deliberately wrong code) are not linted. A code change to a ruleset file (pqlite/version.py RULESET_FILES) changes the
+# ruleset hash, so findings in those files wait in the per-file-ignores and mypy override below until the next ruleset bump.
+[tool.ruff]
+target-version = "py39"
+extend-exclude = ["scan/fixtures", "tests/fixtures", "tests/golden/evidence", "docs"]
+
+[tool.ruff.lint]
+# E501 is off: splitting one-line messages and table rows hurts reading and would change verdict output text.
+# S603, S607: calling outside tools (bash, openssl, go, git, docker) is this tool's job; arguments go as a list, never shell=True.
+# PLW1510: exit codes are read from returncode, not check=, because they go into the verdict and the evidence log.
+select = ["F", "E", "W", "B", "BLE001", "ERA001", "RUF100", "PLE", "PLW", "S"]
+ignore = ["E501", "S603", "S607", "PLW1510"]
+
+[tool.ruff.lint.per-file-ignores]
+"pqlite/allowlist.py" = ["F401", "PLE2502", "PLE2515", "PLW2901"]
+"pqlite/impl.py" = ["PLW2901"]
+"pqlite/rules.py" = ["PLW2901"]
+# tests: S101 asserts in helper scripts outside unittest, S103 0o755 fake executables, S108 /tmp strings used as injection input
+"tests/**" = ["S101", "S103", "S108"]
+
+[tool.mypy]
+files = ["prove.py", "pqlite", "src"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Ruleset file, fix at the next bump: e is reused outside its except.
+module = ["pqlite.allowlist"]
+disable_error_code = ["misc"]

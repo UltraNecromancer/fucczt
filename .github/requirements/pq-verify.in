@@ -1,0 +1,5 @@
+# pq-verify (MIT) is only for the live i-nist test in CI (tests/test_pqverify.py Live); PQ-Proof does not depend on it at run time.
+# Library audits (--audit-kem, --audit-dsa) use none of its extras, so CI installs the wheel alone with --no-deps.
+# Change this pin and pqlite/impl.py PQV_TESTED together. pq-verify.txt holds the digests.sha256 of the one platform-independent
+# wheel from https://pypi.org/pypi/pq-verify/<version>/json (not the sdist).
+pq-verify==2.19.0
